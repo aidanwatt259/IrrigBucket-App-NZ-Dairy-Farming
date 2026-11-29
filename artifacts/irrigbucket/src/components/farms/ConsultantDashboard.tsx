@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useLocation } from 'wouter';
 import { motion } from 'framer-motion';
-import { AlertTriangle, ChevronRight, Droplets, MapPin, Plus, Tractor } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Download, Droplets, MapPin, Plus, Tractor } from 'lucide-react';
 import type { FarmInput, LocalFarm, FarmSummary } from '@workspace/sync';
 import { describeFarm, formatDate, summarizeFarm, todayString } from '@workspace/sync';
 import { farmDirectory, useFarmDirectory } from '@/lib/farmDirectory';
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { FarmForm } from './FarmForm';
 import { useSavedReports, useTestSummaries } from './irrigatorRows';
+import { exportReportsCsv } from '@/lib/reportExport';
 
 interface FarmRow {
   farm: LocalFarm;
@@ -48,7 +49,8 @@ export function AddFarmDialog({ open, onOpenChange }: { open: boolean; onOpenCha
 export function ConsultantDashboard() {
   const [, setLocation] = useLocation();
   const snapshot = useFarmDirectory();
-  const tests = useTestSummaries(useSavedReports());
+  const reports = useSavedReports();
+  const tests = useTestSummaries(reports);
   const [adding, setAdding] = useState(false);
 
   const rows = useMemo(() => {
@@ -79,10 +81,18 @@ export function ConsultantDashboard() {
             <h1 className="text-3xl sm:text-4xl font-display font-extrabold tracking-tight">Your farms</h1>
             <p className="text-muted-foreground mt-1">Bucket testing across every client, in one place.</p>
           </div>
-          <Button onClick={() => setAdding(true)} data-testid="add-farm">
-            <Plus className="w-4 h-4 mr-1.5" />
-            Add farm
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {reports.length > 0 && (
+              <Button variant="outline" onClick={() => exportReportsCsv(reports, null)} data-testid="export-all-csv">
+                <Download className="w-4 h-4 mr-1.5" />
+                Export all tests
+              </Button>
+            )}
+            <Button onClick={() => setAdding(true)} data-testid="add-farm">
+              <Plus className="w-4 h-4 mr-1.5" />
+              Add farm
+            </Button>
+          </div>
         </div>
 
         <div className="grid grid-cols-3 gap-3 sm:gap-4">

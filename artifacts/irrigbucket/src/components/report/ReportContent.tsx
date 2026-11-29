@@ -1,4 +1,7 @@
+import type { ReactNode } from 'react';
 import { Printer, CheckCircle, Info, AlertTriangle } from 'lucide-react';
+import { hasBranding, type ReportBranding } from '@workspace/sync';
+import { BrandingHeader } from './BrandingHeader';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Cell, ReferenceLine,
@@ -70,12 +73,20 @@ interface ReportContentProps {
   operationData: OperationData;
   results: TestResults;
   onPrint?: () => void;
+  /** Label for the print button (default "Export PDF"). */
+  printLabel?: string;
+  /** Consultant branding shown above the title; omitted when empty. */
+  branding?: ReportBranding | null;
+  /** Extra on-screen (never printed) actions next to the print button. */
+  actions?: ReactNode;
 }
 
 export function ReportContent({
   irrigatorType, systemParams, plan, volumes, windSpeed,
   testDate, sections, operationData, results, onPrint,
+  printLabel = 'Export PDF', branding, actions,
 }: ReportContentProps) {
+  const branded = hasBranding(branding) ? branding : null;
   const isPivot = irrigatorType === 'pivot';
   const duPct = results.du * 100;
   const mean = results.avgVolume;
@@ -190,31 +201,43 @@ export function ReportContent({
       <div className="max-w-3xl mx-auto px-6 py-6 space-y-6">
 
         {/* ── Document Header ───────────────────────────────── */}
-        <div className="flex items-start justify-between border-b-2 border-slate-800 pb-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">RESULTS</h1>
-            <p className="text-xs text-slate-500 mt-0.5">IrrigBucket Irrigation Performance Report</p>
-          </div>
-          <div className="flex items-start gap-6">
-            <table className="text-xs text-right leading-relaxed">
-              <tbody>
-                <tr><td className="text-slate-500 pr-3">Date</td><td className="font-semibold">{formattedDate}</td></tr>
-                {operationData.assessorName && (
-                  <tr><td className="text-slate-500 pr-3">Assessor</td><td className="font-semibold">{operationData.assessorName}</td></tr>
-                )}
-                {operationData.farmName && (
-                  <tr><td className="text-slate-500 pr-3">Farm</td><td className="font-semibold">{operationData.farmName}</td></tr>
-                )}
-                {operationData.irrigatorName && (
-                  <tr><td className="text-slate-500 pr-3">Irrigator</td><td className="font-semibold">{operationData.irrigatorName}</td></tr>
-                )}
-                <tr><td className="text-slate-500 pr-3">Type</td><td className="font-semibold">{irrigatorLabel(irrigatorType)}</td></tr>
-              </tbody>
-            </table>
-            <Button variant="outline" size="sm" className="shrink-0 mt-0.5 no-print" onClick={onPrint}>
-              <Printer className="w-3.5 h-3.5 mr-1.5" />
-              Export PDF
-            </Button>
+        <div className="border-b-2 border-slate-800 pb-4 space-y-4">
+          <BrandingHeader branding={branded} />
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900">RESULTS</h1>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {branded ? 'Irrigation Performance Report · tested with IrrigBucket' : 'IrrigBucket Irrigation Performance Report'}
+              </p>
+            </div>
+            <div className="flex items-start gap-6">
+              <table className="text-xs text-right leading-relaxed">
+                <tbody>
+                  <tr><td className="text-slate-500 pr-3">Date</td><td className="font-semibold">{formattedDate}</td></tr>
+                  {operationData.assessorName && (
+                    <tr><td className="text-slate-500 pr-3">Assessor</td><td className="font-semibold">{operationData.assessorName}</td></tr>
+                  )}
+                  {operationData.farmName && (
+                    <tr><td className="text-slate-500 pr-3">Farm</td><td className="font-semibold">{operationData.farmName}</td></tr>
+                  )}
+                  {operationData.irrigatorName && (
+                    <tr><td className="text-slate-500 pr-3">Irrigator</td><td className="font-semibold">{operationData.irrigatorName}</td></tr>
+                  )}
+                  <tr><td className="text-slate-500 pr-3">Type</td><td className="font-semibold">{irrigatorLabel(irrigatorType)}</td></tr>
+                </tbody>
+              </table>
+              {(onPrint || actions) && (
+                <div className="flex flex-col items-stretch gap-2 shrink-0 mt-0.5 no-print">
+                  {onPrint && (
+                    <Button variant="outline" size="sm" onClick={onPrint}>
+                      <Printer className="w-3.5 h-3.5 mr-1.5" />
+                      {printLabel}
+                    </Button>
+                  )}
+                  {actions}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

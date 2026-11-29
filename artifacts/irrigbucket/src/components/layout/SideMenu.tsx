@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'wouter';
-import { FileText, Trash2, ChevronRight, ClipboardList, LogIn, LogOut, User, Cloud, HelpCircle, Send, X, ShieldCheck, MessageSquare, AlertTriangle, CreditCard } from 'lucide-react';
+import { FileText, Trash2, ChevronRight, ClipboardList, LogIn, LogOut, User, Cloud, HelpCircle, Send, X, ShieldCheck, MessageSquare, AlertTriangle, CreditCard, Briefcase } from 'lucide-react';
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle,
 } from '@/components/ui/sheet';
@@ -537,6 +537,17 @@ export function SideMenu({ open, onClose }: SideMenuProps) {
                 <p className="text-xs text-destructive">Couldn't change account type. Check your connection and try again.</p>
               )}
             </div>
+            {shownAccountType === 'consultant' && (
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => { onClose(); setLocation('/business-profile'); }}
+                data-testid="menu-business-profile"
+              >
+                <Briefcase className="w-4 h-4 mr-2" />
+                Business profile
+              </Button>
+            )}
             </>
           ) : (
             <Button variant="outline" className="w-full" onClick={() => login()}>

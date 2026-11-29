@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import { motion } from 'framer-motion';
 import { RotateCcw } from 'lucide-react';
@@ -13,6 +13,8 @@ import { NextStepsCard } from '@/components/report/NextStepsCard';
 import { farmDirectory } from '@/lib/farmDirectory';
 import { DEFAULT_TEST_INTERVAL_MONTHS } from '@workspace/sync';
 import { useAccountType } from '@/lib/accountType';
+import { useBusinessProfile } from '@/lib/businessProfile';
+import { ShareReportButton } from '@/components/report/ShareReportDialog';
 
 export default function Results() {
   const [, setLocation] = useLocation();
@@ -26,6 +28,8 @@ export default function Results() {
   // which drains to the server when online — no separate API call needed.
   const savedRef = useRef(false);
   const isConsultant = useAccountType() === 'consultant';
+  const profile = useBusinessProfile();
+  const [savedId, setSavedId] = useState<string | null>(null);
   const irrigator = operationData.irrigatorId ? farmDirectory.getIrrigator(operationData.irrigatorId) : null;
 
   useEffect(() => {
@@ -41,7 +45,9 @@ export default function Results() {
     if (!plan || !results || !volumes.some(v => v > 0)) return;
     if (savedRef.current) return;
     savedRef.current = true;
-    void saveReport({ irrigatorType, systemParams, plan, volumes, windSpeed, testDate, sections, operationData });
+    saveReport({ irrigatorType, systemParams, plan, volumes, windSpeed, testDate, sections, operationData })
+      .then((saved) => setSavedId(saved.id))
+      .catch(() => {});
   }, [plan, results, volumes, irrigatorType, systemParams, windSpeed, testDate, sections, operationData]);
 
   if (!plan || !results) return null;
@@ -76,6 +82,15 @@ export default function Results() {
             operationData={operationData}
             results={results}
             onPrint={() => window.print()}
+            branding={profile}
+            actions={savedId && (
+              <ShareReportButton
+                reportId={savedId}
+                farmName={operationData.farmName}
+                businessName={profile?.businessName}
+                label={isConsultant ? 'Share with farmer' : 'Share report'}
+              />
+            )}
           />
 
           <div className="flex flex-col sm:flex-row gap-4 px-6 pb-8 no-print">

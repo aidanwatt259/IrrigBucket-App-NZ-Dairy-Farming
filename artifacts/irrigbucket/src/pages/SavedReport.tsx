@@ -13,6 +13,8 @@ import { NextStepsCard } from '@/components/report/NextStepsCard';
 import { farmDirectory } from '@/lib/farmDirectory';
 import { DEFAULT_TEST_INTERVAL_MONTHS } from '@workspace/sync';
 import { useAccountType } from '@/lib/accountType';
+import { useBusinessProfile } from '@/lib/businessProfile';
+import { ShareReportButton } from '@/components/report/ShareReportDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,6 +33,7 @@ export default function SavedReport() {
   const [report, setReport] = useState<SavedReportType | null | undefined>(undefined);
   const [menuOpen, setMenuOpen] = useState(false);
   const isConsultant = useAccountType() === 'consultant';
+  const profile = useBusinessProfile();
 
   useEffect(() => {
     let active = true;
@@ -166,6 +169,15 @@ export default function SavedReport() {
               operationData={report.operationData}
               results={results}
               onPrint={() => window.print()}
+              branding={profile}
+              actions={(
+                <ShareReportButton
+                  reportId={report.id}
+                  farmName={report.operationData.farmName}
+                  businessName={profile?.businessName}
+                  label={isConsultant ? 'Share with farmer' : 'Share report'}
+                />
+              )}
             />
 
             <div className="flex gap-4 px-6 pb-8 max-w-3xl mx-auto no-print">

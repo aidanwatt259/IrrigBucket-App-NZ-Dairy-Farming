@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { LocalIrrigator } from '@workspace/sync';
+import { readCachedProfile } from '@/lib/businessProfile';
 import {
   FarmIrrigatorFields,
   initialFarmIrrigatorValue,
@@ -117,7 +118,7 @@ export default function SystemSetup() {
     resolver: zodResolver(schema),
     defaultValues: {
       ...systemParams,
-      assessorName: operationData.assessorName ?? '',
+      assessorName: operationData.assessorName || readCachedProfile()?.contactName || '',
       testDate: testDate || new Date().toISOString().split('T')[0],
       operatingPressure: systemParams.operatingPressure || undefined,
       pressureUnit: systemParams.pressureUnit ?? 'kPa',

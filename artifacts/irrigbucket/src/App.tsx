@@ -15,6 +15,9 @@ import DataEntry from "@/pages/DataEntry";
 import Results from "@/pages/Results";
 import SavedReport from "@/pages/SavedReport";
 import FarmDetail from "@/pages/FarmDetail";
+import FarmReportsPrint from "@/pages/FarmReportsPrint";
+import BusinessProfile from "@/pages/BusinessProfile";
+import SharedReport from "@/pages/SharedReport";
 import Admin from "@/pages/Admin";
 import AuthCallback from "@/pages/AuthCallback";
 import Login from "@/pages/Login";
@@ -51,7 +54,10 @@ function Router() {
         <Route path="/data" component={DataEntry} />
         <Route path="/results" component={Results} />
         <Route path="/reports/:id" component={SavedReport} />
+        <Route path="/farms/:id/print" component={FarmReportsPrint} />
         <Route path="/farms/:id" component={FarmDetail} />
+        <Route path="/business-profile" component={BusinessProfile} />
+        <Route path="/r/:token" component={SharedReport} />
         <Route path="/subscribe" component={Subscribe} />
         <Route path="/admin" component={Admin} />
         <Route component={NotFound} />

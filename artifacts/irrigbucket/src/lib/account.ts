@@ -1,5 +1,6 @@
 import { useAppStore } from './store';
 import { cacheAccountType } from './accountType';
+import { cacheProfile } from './businessProfile';
 
 /**
  * Local reports live in this browser's IndexedDB, which is shared by everyone
@@ -105,5 +106,6 @@ export function clearAccountSessionState(): void {
 export function prepareForLogout(): void {
   clearAccountSessionState();
   cacheAccountType(null);
+  cacheProfile(null);
   writeCachedAccount(GUEST_ACCOUNT);
 }

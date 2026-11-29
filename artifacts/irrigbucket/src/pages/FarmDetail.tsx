@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useParams } from 'wouter';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Droplet, FileText, Mail, MapPin, Menu, Pencil, Phone, Plus, Trash2, User } from 'lucide-react';
+import { ArrowLeft, Download, Droplet, FileText, Mail, MapPin, Menu, Pencil, Phone, Plus, Printer, Trash2, User } from 'lucide-react';
 import type { FarmInput } from '@workspace/sync';
 import { DEFAULT_TEST_INTERVAL_MONTHS, formatDate } from '@workspace/sync';
 import { farmDirectory, useFarmDirectory } from '@/lib/farmDirectory';
 import { requestFarmSync } from '@/lib/syncEngine';
 import { useAppStore } from '@/lib/store';
 import { calculateTestResults } from '@/lib/calculations';
+import { exportReportsCsv } from '@/lib/reportExport';
 import { SideMenu } from '@/components/layout/SideMenu';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -49,6 +50,11 @@ export default function FarmDetail() {
   const reports = useSavedReports();
   const tests = useTestSummaries(reports);
   const rows = useIrrigatorRows(tests, params.id);
+
+  const farmReports = useMemo(
+    () => reports.filter((r) => r.operationData?.farmId === params.id),
+    [reports, params.id],
+  );
 
   const recentReports = useMemo(
     () =>
@@ -283,7 +289,24 @@ export default function FarmDetail() {
           {/* Recent tests */}
           {recentReports.length > 0 && (
             <section className="space-y-4" aria-labelledby="farm-reports">
-              <h2 id="farm-reports" className="text-xl font-display font-bold">Recent tests</h2>
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="farm-reports" className="text-xl font-display font-bold">
+                  Recent tests
+                  {farmReports.length > recentReports.length && (
+                    <span className="text-muted-foreground font-normal text-base"> · {farmReports.length} total</span>
+                  )}
+                </h2>
+                <div className="flex gap-2 shrink-0">
+                  <Button variant="outline" size="sm" onClick={() => exportReportsCsv(farmReports, farm.name)} data-testid="export-csv">
+                    <Download className="w-4 h-4 mr-1.5" />
+                    CSV
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => setLocation(`/farms/${farm.id}/print`)} data-testid="print-all-reports">
+                    <Printer className="w-4 h-4 mr-1.5" />
+                    All reports as PDF
+                  </Button>
+                </div>
+              </div>
               <Card className="divide-y divide-border/50">
                 {recentReports.map(({ report, results }) => (
                   <button
