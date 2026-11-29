@@ -32,6 +32,7 @@ import {
   initSync,
   purgeAllLocalData,
 } from '@/lib/sync/syncEngine';
+import { clearCachedProfile } from '@/lib/businessProfile';
 
 type AuthStatus = 'loading' | 'signedOut' | 'signedIn';
 
@@ -186,6 +187,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await clearStoredToken();
       setUser(null);
       applyAccountType(null);
+      clearCachedProfile();
       setStatus('signedOut');
       setBusy(false);
     }
@@ -211,6 +213,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await clearStoredToken();
       setUser(null);
       applyAccountType(null);
+      clearCachedProfile();
       setStatus('signedOut');
     } catch (e) {
       if (serverDeleted) {
@@ -221,6 +224,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await clearStoredToken().catch(() => {});
         setUser(null);
         applyAccountType(null);
+        clearCachedProfile();
         setStatus('signedOut');
         setError(
           'Your account was deleted, but clearing local data failed. Reinstall the app to remove any reports left on this device.',

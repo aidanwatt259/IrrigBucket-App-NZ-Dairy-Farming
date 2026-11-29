@@ -4,9 +4,13 @@ import React, { useMemo } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BrandingHeader } from '@/components/report/BrandingHeader';
+import { ShareReportButton } from '@/components/report/ShareReportButton';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { StepHeader } from '@/components/ui/StepHeader';
+import { useAuth } from '@/context/AuthContext';
 import { useWizard } from '@/context/WizardContext';
+import { useBusinessProfile } from '@/lib/businessProfile';
 import { useColors } from '@/hooks/useColors';
 import { calculateTestResults, calcKlineApplication, getEffectiveTestRunMinutes } from '@/lib/calculations';
 
@@ -21,6 +25,8 @@ export default function ReportDetailScreen() {
   const bottomPad = Platform.OS === 'web' ? 34 : insets.bottom;
   const { id } = useLocalSearchParams<{ id: string }>();
   const { savedReports } = useWizard();
+  const { status, accountType } = useAuth();
+  const profile = useBusinessProfile(status === 'signedIn');
 
   const report = useMemo(() => savedReports.find(r => r.id === id), [savedReports, id]);
 
@@ -59,6 +65,14 @@ export default function ReportDetailScreen() {
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <StepHeader title="Report Detail" showBack />
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad + 24 }]} showsVerticalScrollIndicator={false}>
+
+        <BrandingHeader branding={profile} />
+        <ShareReportButton
+          reportId={report.id}
+          farmName={report.operationData.farmName}
+          businessName={profile?.businessName}
+          label={accountType === 'consultant' ? 'Share with farmer' : 'Share report'}
+        />
 
         {/* Farm header */}
         <View style={[styles.heroCard, { backgroundColor: colors.primary + '10', borderColor: colors.primary + '25' }]}>

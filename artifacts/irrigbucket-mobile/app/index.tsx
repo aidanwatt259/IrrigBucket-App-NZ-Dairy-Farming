@@ -114,7 +114,7 @@ export default function HomeScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <ConsultantHome tests={tests} />
+          <ConsultantHome tests={tests} reports={savedReports} />
         </ScrollView>
       ) : (
       <ScrollView

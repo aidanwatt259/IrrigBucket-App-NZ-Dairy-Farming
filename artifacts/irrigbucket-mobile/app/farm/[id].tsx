@@ -26,6 +26,7 @@ import { useWizard } from '@/context/WizardContext';
 import { useColors } from '@/hooks/useColors';
 import { calculateTestResults, type SystemParams } from '@/lib/calculations';
 import { summarizeReports } from '@/lib/irrigatorStatus';
+import { shareReportsCsv } from '@/lib/reportExport';
 import { farmDirectory, useFarmDirectory } from '@/lib/sync/farmDirectory';
 import { requestFarmSync } from '@/lib/sync/syncEngine';
 
@@ -49,6 +50,10 @@ export default function FarmScreen() {
   const farm = id ? farmDirectory.getFarm(id) : null;
   const tests = useMemo(() => summarizeReports(savedReports), [savedReports]);
   const rows = useIrrigatorRows(tests, id);
+  const farmReports = useMemo(
+    () => savedReports.filter((r) => r.operationData?.farmId === id),
+    [savedReports, id],
+  );
   const recentReports = useMemo(
     () =>
       savedReports
@@ -278,7 +283,18 @@ export default function FarmScreen() {
           {/* Recent tests */}
           {recentReports.length > 0 && (
             <>
-              <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 8 }]}>Recent tests</Text>
+              <View style={styles.sectionRow}>
+                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Recent tests</Text>
+                <TouchableOpacity
+                  onPress={() => void shareReportsCsv(farmReports, farm?.name ?? null)}
+                  activeOpacity={0.7}
+                  testID="export-csv"
+                  style={styles.exportBtn}
+                >
+                  <Feather name="download" size={14} color={colors.primary} />
+                  <Text style={[styles.exportText, { color: colors.primary }]}>Export CSV</Text>
+                </TouchableOpacity>
+              </View>
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, padding: 0 }]}>
                 {recentReports.map(({ report, results }, i) => (
                   <TouchableOpacity
@@ -343,6 +359,9 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 13, fontFamily: 'Inter_500Medium' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   sectionTitle: { fontSize: 18, fontFamily: 'Outfit_700Bold', letterSpacing: -0.3 },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  exportBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6 },
+  exportText: { fontSize: 13, fontFamily: 'Inter_600SemiBold' },
   linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6 },
   linkText: { fontSize: 14, fontFamily: 'Inter_600SemiBold' },
   label: { fontSize: 14, fontFamily: 'Inter_500Medium' },

@@ -10,6 +10,8 @@ import { AppButton } from '@/components/ui/AppButton';
 import { useColors } from '@/hooks/useColors';
 import { farmDirectory, useFarmDirectory } from '@/lib/sync/farmDirectory';
 import { requestFarmSync } from '@/lib/sync/syncEngine';
+import { shareReportsCsv } from '@/lib/reportExport';
+import type { SavedReport } from '@/context/WizardContext';
 
 import { FarmForm } from './FarmForm';
 
@@ -24,7 +26,7 @@ function farmOrder(a: FarmRow, b: FarmRow): number {
 }
 
 /** The consultant's Home: every client farm and what needs testing. */
-export function ConsultantHome({ tests }: { tests: TestSummary[] }) {
+export function ConsultantHome({ tests, reports }: { tests: TestSummary[]; reports: SavedReport[] }) {
   const colors = useColors();
   const snapshot = useFarmDirectory();
   const [adding, setAdding] = useState(false);
@@ -151,6 +153,23 @@ export function ConsultantHome({ tests }: { tests: TestSummary[] }) {
           })}
         </View>
       )}
+
+      {reports.length > 0 && (
+        <TouchableOpacity
+          onPress={() => void shareReportsCsv(reports, null)}
+          activeOpacity={0.8}
+          testID="export-all-csv"
+          style={[styles.exportRow, { backgroundColor: colors.card, borderColor: colors.border }]}
+        >
+          <Feather name="download" size={16} color={colors.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.exportTitle, { color: colors.foreground }]}>Export all tests (CSV)</Text>
+            <Text style={[styles.exportSub, { color: colors.mutedForeground }]}>
+              {reports.length} {reports.length === 1 ? 'report' : 'reports'} across every farm
+            </Text>
+          </View>
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
@@ -175,4 +194,7 @@ const styles = StyleSheet.create({
   farmRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderRadius: 16, padding: 14 },
   farmName: { fontSize: 16, fontFamily: 'Outfit_700Bold', letterSpacing: -0.2 },
   farmMeta: { fontSize: 12, fontFamily: 'Inter_400Regular' },
+  exportRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderRadius: 16, padding: 14 },
+  exportTitle: { fontSize: 15, fontFamily: 'Outfit_700Bold' },
+  exportSub: { fontSize: 12, fontFamily: 'Inter_400Regular', marginTop: 1 },
 });

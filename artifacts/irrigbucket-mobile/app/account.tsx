@@ -192,6 +192,26 @@ export default function AccountScreen() {
                 )}
               </View>
 
+              {(accountTypeSaving ?? accountType) === 'consultant' && (
+                <TouchableOpacity
+                  onPress={() => router.push('/business-profile')}
+                  activeOpacity={0.8}
+                  testID="open-business-profile"
+                  style={[styles.linkRow, { backgroundColor: colors.card, borderColor: colors.border }]}
+                >
+                  <View style={[styles.linkIcon, { backgroundColor: colors.primary + '18' }]}>
+                    <Feather name="briefcase" size={16} color={colors.primary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.linkTitle, { color: colors.foreground }]}>Business profile</Text>
+                    <Text style={[styles.linkSub, { color: colors.mutedForeground }]}>
+                      Logo and contact details on your reports
+                    </Text>
+                  </View>
+                  <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
+                </TouchableOpacity>
+              )}
+
               <View style={[styles.syncRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <Feather name={summary.icon} size={16} color={colors.mutedForeground} />
                 <Text style={[styles.syncText, { color: colors.foreground }]}>{summary.text}</Text>
@@ -422,6 +442,18 @@ const styles = StyleSheet.create({
   typeTitle: { fontSize: 15, fontFamily: 'Outfit_700Bold' },
   typeDesc: { fontSize: 12, fontFamily: 'Inter_400Regular' },
   typeError: { fontSize: 12, fontFamily: 'Inter_500Medium' },
+  linkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 14,
+  },
+  linkIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  linkTitle: { fontSize: 15, fontFamily: 'Outfit_700Bold' },
+  linkSub: { fontSize: 12, fontFamily: 'Inter_400Regular', marginTop: 1 },
 
   syncRow: {
     flexDirection: 'row',

@@ -1,14 +1,18 @@
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BrandingHeader } from '@/components/report/BrandingHeader';
+import { ShareReportButton } from '@/components/report/ShareReportButton';
 import { AppButton } from '@/components/ui/AppButton';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { StepHeader } from '@/components/ui/StepHeader';
+import { useAuth } from '@/context/AuthContext';
 import { useWizard } from '@/context/WizardContext';
+import { useBusinessProfile } from '@/lib/businessProfile';
 import { useColors } from '@/hooks/useColors';
 import { DEFAULT_TEST_INTERVAL_MONTHS, addMonths, formatDate, retestIntervalMonths } from '@workspace/sync';
 
@@ -21,7 +25,10 @@ export default function ResultsScreen() {
   const insets = useSafeAreaInsets();
   const bottomPad = Platform.OS === 'web' ? 34 : insets.bottom;
   const { volumes, systemParams, plan, sections, irrigatorType, operationData, testDate, saveCurrentReport, reset } = useWizard();
+  const { status, accountType } = useAuth();
+  const profile = useBusinessProfile(status === 'signedIn');
   const savedRef = useRef(false);
+  const [savedId, setSavedId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!plan || volumes.length === 0) { router.replace('/'); return; }
@@ -48,7 +55,8 @@ export default function ResultsScreen() {
   useEffect(() => {
     if (results && !savedRef.current) {
       savedRef.current = true;
-      saveCurrentReport();
+      const saved = saveCurrentReport();
+      if (saved) setSavedId(saved.id);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
   }, [results]);
@@ -79,6 +87,16 @@ export default function ResultsScreen() {
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <StepHeader title="Test Results" step={totalSteps} totalSteps={totalSteps} showBack={false} />
       <ScrollView style={styles.scrollView} contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad + 24 }]} showsVerticalScrollIndicator={false}>
+
+        <BrandingHeader branding={profile} />
+        {savedId ? (
+          <ShareReportButton
+            reportId={savedId}
+            farmName={operationData.farmName}
+            businessName={profile?.businessName}
+            label={accountType === 'consultant' ? 'Share with farmer' : 'Share report'}
+          />
+        ) : null}
 
         {/* Main DU card */}
         <View style={[styles.duCard, { backgroundColor: colors.card, borderColor: colors.border }]}>

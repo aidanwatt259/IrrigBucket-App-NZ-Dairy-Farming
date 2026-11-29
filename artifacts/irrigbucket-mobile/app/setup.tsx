@@ -15,6 +15,7 @@ import { FormField } from '@/components/ui/FormField';
 import { StepHeader } from '@/components/ui/StepHeader';
 import { useWizard } from '@/context/WizardContext';
 import { useColors } from '@/hooks/useColors';
+import { getCachedProfile } from '@/lib/businessProfile';
 import { requestFarmSync } from '@/lib/sync/syncEngine';
 
 const TYPE_LABELS: Record<string, string> = {
@@ -46,7 +47,7 @@ export default function SetupScreen() {
   } = useWizard();
 
   const [values, setValues] = useState({
-    assessorName: operationData.assessorName ?? '',
+    assessorName: operationData.assessorName || getCachedProfile()?.contactName || '',
     testDate: testDate || new Date().toISOString().split('T')[0],
     diameter: String(systemParams.diameter || 250),
     targetDepth: String(systemParams.targetDepth || 15),

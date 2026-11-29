@@ -41,6 +41,7 @@ function RootLayoutNav() {
       <Stack.Screen name="report/[id]" />
       <Stack.Screen name="farm/[id]" />
       <Stack.Screen name="account" />
+      <Stack.Screen name="business-profile" />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
     </Stack>
   );
