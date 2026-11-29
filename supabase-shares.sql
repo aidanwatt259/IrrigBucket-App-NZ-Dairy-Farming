@@ -10,7 +10,7 @@
 --    revoked_at IS NULL are live. Deleting a report removes its tokens.
 CREATE TABLE IF NOT EXISTS public.report_shares (
   token      text        PRIMARY KEY,
-  report_id  uuid        NOT NULL REFERENCES public.reports(id) ON DELETE CASCADE,
+  report_id  text        NOT NULL REFERENCES public.reports(id) ON DELETE CASCADE,
   created_by text        NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   revoked_at timestamptz
