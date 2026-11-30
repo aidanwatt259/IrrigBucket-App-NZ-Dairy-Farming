@@ -241,10 +241,18 @@ router.post("/billing/checkout", async (req: Request, res: Response) => {
   if (plan.id === "single_report") metadata.reportId = reportId;
 
   const session = await stripe.checkout.sessions.create({
+    // stripe@18.5.0 speaks API 2025-08-27.basil, which uses "hosted".
+    // "hosted_page" starts at stripe-node 21.
+    ui_mode: "hosted",
     mode: plan.mode,
+    billing_address_collection: "auto",
+    phone_number_collection: { enabled: false },
+    automatic_tax: { enabled: false },
+    allow_promotion_codes: false,
+    submit_type: "auto",
+    origin_context: "web",
     customer: customerId,
     client_reference_id: user.id,
-    allow_promotion_codes: true,
     success_url: success,
     cancel_url: cancel,
     metadata,
@@ -266,7 +274,11 @@ router.post("/billing/checkout", async (req: Request, res: Response) => {
         },
       },
     ],
-    ...(plan.mode === "subscription" ? { subscription_data: { metadata } } : { payment_intent_data: { metadata } }),
+    ...(plan.mode === "subscription"
+      ? { subscription_data: { metadata }, payment_method_collection: "always" as const }
+      : { payment_intent_data: { metadata } }),
+    // Added in API 2026-03-25. Sent through; stripe-node 18's types do not list it yet.
+    ...({ integration_identifier: "hosted_web_0001" } as unknown as Record<string, string>),
   });
 
   if (!session.url) {
