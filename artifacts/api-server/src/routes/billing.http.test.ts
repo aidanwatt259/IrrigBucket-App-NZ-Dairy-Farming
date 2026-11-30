@@ -10,7 +10,9 @@ process.env.DATABASE_URL ??=
   "postgres://test:test@127.0.0.1:5432/billing-http-test";
 process.env.SUPABASE_URL ??= "https://billing-http-test.invalid";
 process.env.SUPABASE_SERVICE_ROLE_KEY ??= "billing-http-test-key";
-process.env.ADMIN_USER_ID ??= "billing-http-test-admin";
+// Assigned unconditionally: a real ADMIN_USER_ID in the environment would
+// otherwise make the fake admin a normal user and trigger a database query.
+process.env.ADMIN_USER_ID = "billing-http-test-admin";
 
 const { default: express } = await import("express");
 const { default: billingRouter } = await import("./billing");
@@ -48,7 +50,7 @@ before(async () => {
   app.use("/api/stripe/webhook", express.raw({ type: "application/json" }), handleStripeWebhook);
   app.use(express.json());
   app.use((req: Request, _res: Response, next: NextFunction) => {
-    req.isAuthenticated = () => currentUser !== null;
+    req.isAuthenticated = (() => currentUser !== null) as Request["isAuthenticated"];
     if (currentUser) {
       req.user = {
         id: currentUser.id,
@@ -56,7 +58,7 @@ before(async () => {
         firstName: "Test",
         lastName: "User",
         profileImageUrl: null,
-        accountType: currentUser.accountType ?? null,
+        accountType: currentUser.accountType,
       };
     }
     next();
