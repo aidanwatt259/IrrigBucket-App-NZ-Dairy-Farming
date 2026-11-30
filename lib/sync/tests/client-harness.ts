@@ -105,7 +105,13 @@ export async function clientHarness(
       }),
     },
     "@react-native-async-storage/async-storage": {
-      default: { getItem: async () => "1" },
+      // The account-user key must start empty (no remembered account); every
+      // other key reads as "1" as before.
+      default: {
+        getItem: async (key: string) => (key === "irrigbucket-sync-user-id" ? null : "1"),
+        setItem: async () => {},
+        removeItem: async () => {},
+      },
     },
     "@react-native-community/netinfo": {
       default: {
