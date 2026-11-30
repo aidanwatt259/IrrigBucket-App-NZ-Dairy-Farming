@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput
 import { AppKeyboardToolbar } from '@/components/ui/AppKeyboardToolbar';
 
 import { AppButton } from '@/components/ui/AppButton';
-import { FormField } from '@/components/ui/FormField';
+import { FormField, type TextInputRef } from '@/components/ui/FormField';
 import { StepHeader } from '@/components/ui/StepHeader';
 import { useWizard } from '@/context/WizardContext';
 import { useColors } from '@/hooks/useColors';
@@ -15,7 +15,7 @@ export default function OperationScreen() {
 
   // Ordered fields for "press enter → next box"; the keyboard toolbar's
   // prev/next arrows follow on-screen order automatically.
-  const inputRefs = useRef<Record<string, TextInput | null>>({});
+  const inputRefs = useRef<Record<string, TextInputRef | null>>({});
   const orderedFields = useMemo<string[]>(() => {
     const head = ['assessorName'];
     const mid = irrigatorType === 'pivot'
@@ -43,7 +43,7 @@ export default function OperationScreen() {
     }
   };
   const reg = (name: string) => ({
-    ref: (r: TextInput | null) => { inputRefs.current[name] = r; },
+    ref: (r: TextInputRef | null) => { inputRefs.current[name] = r; },
     returnKeyType: (orderedFields[orderedFields.length - 1] === name ? 'done' : 'next') as 'done' | 'next',
     onSubmitEditing: () => focusNext(name),
     blurOnSubmit: false,

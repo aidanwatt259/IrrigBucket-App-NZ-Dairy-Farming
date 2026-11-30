@@ -11,7 +11,7 @@ import {
   resolveFarmIrrigator,
 } from '@/components/farms/FarmIrrigatorPicker';
 import { AppButton } from '@/components/ui/AppButton';
-import { FormField } from '@/components/ui/FormField';
+import { FormField, type TextInputRef } from '@/components/ui/FormField';
 import { StepHeader } from '@/components/ui/StepHeader';
 import { useWizard } from '@/context/WizardContext';
 import { useColors } from '@/hooks/useColors';
@@ -81,7 +81,7 @@ export default function SetupScreen() {
   // Ordered list of the editable numeric fields for the current irrigator type,
   // used to wire "press enter → jump to next box" (and the keyboard toolbar's
   // prev/next arrows follow the same on-screen order automatically).
-  const inputRefs = useRef<Record<string, TextInput | null>>({});
+  const inputRefs = useRef<Record<string, TextInputRef | null>>({});
   const orderedFields = useMemo<string[]>(() => {
     const info = ['assessorName', 'testDate'];
     const bucket = ['diameter', 'targetDepth'];
@@ -205,7 +205,7 @@ export default function SetupScreen() {
     }
   };
   const reg = (name: string) => ({
-    ref: (r: TextInput | null) => { inputRefs.current[name] = r; },
+    ref: (r: TextInputRef | null) => { inputRefs.current[name] = r; },
     returnKeyType: (orderedFields[orderedFields.length - 1] === name ? 'done' : 'next') as 'done' | 'next',
     onSubmitEditing: () => focusNext(name),
     blurOnSubmit: false,

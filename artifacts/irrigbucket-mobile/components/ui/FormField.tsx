@@ -1,5 +1,9 @@
 import React, { forwardRef } from 'react';
+import type { ComponentRef } from 'react';
 import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+
+/** Instance type of a TextInput ref (RN 0.88 no longer lets the class double as the type). */
+export type TextInputRef = ComponentRef<typeof TextInput>;
 
 import { useColors } from '@/hooks/useColors';
 
@@ -10,7 +14,7 @@ interface FormFieldProps extends TextInputProps {
   required?: boolean;
 }
 
-export const FormField = forwardRef<TextInput, FormFieldProps>(function FormField(
+export const FormField = forwardRef<TextInputRef, FormFieldProps>(function FormField(
   { label, hint, error, required, style, ...inputProps },
   ref,
 ) {

@@ -2,6 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useRef } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { TextInputRef } from '@/components/ui/FormField';
 
 import { AppKeyboardToolbar } from '@/components/ui/AppKeyboardToolbar';
 
@@ -13,7 +14,7 @@ import { useColors } from '@/hooks/useColors';
 export default function DataEntryScreen() {
   const colors = useColors();
   const { plan, irrigatorType, volumes, setVolume, testDate, windSpeed, setTestConditions, sections } = useWizard();
-  const inputRefs = useRef<TextInput[]>([]);
+  const inputRefs = useRef<TextInputRef[]>([]);
 
   useEffect(() => {
     if (!plan) router.replace('/setup');
