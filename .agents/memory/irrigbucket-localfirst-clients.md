@@ -50,3 +50,9 @@ Use Expo CLI's recommended versions, then inspect actual installed React version
 **Why:** pnpm can replace explicit React additions with catalog references, retaining an incompatible shared pin. The project also delays new package releases by one day, whereas Expo's online recommendations can point at patches published that same day. This can cause an online dependency fix to fail even when the prior SDK patch is compatible.
 
 **How to apply:** Align shared catalog versions deliberately and check the web app when React changes. Do not leave the release-age safeguard disabled or mask mismatches using Expo exclusions. Preserve Metro's workspace resolution behavior, but reassess old Babel internal imports against the target SDK instead of carrying them forward blindly.
+
+# SDK 58 upgrade (physical Expo Go 58 confirmed working)
+Expo SDK 58 needs React 19.3 and RN 0.88; the shared pnpm catalog (react, react-dom, @types/react*) was bumped, which also affects the web app.
+
+**Why:** with the old React catalog pin, root `expo` failed to resolve for Metro (hoisted linker) until the install was redone cleanly.
+**How to apply:** after dependency changes that break `Cannot find module 'expo/package.json'`, wipe node_modules and `pnpm install`, then rebuild libs with `pnpm exec tsc --build lib/db lib/api-zod lib/api-client-react`. RN 0.88 TextInput refs: use `ComponentRef<typeof TextInput>`, not the class as a type.
