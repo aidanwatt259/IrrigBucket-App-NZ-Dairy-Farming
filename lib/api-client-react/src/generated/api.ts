@@ -28,6 +28,7 @@ import type {
   ErrorEnvelope,
   FarmDirectoryEnvelope,
   FarmEnvelope,
+  GetBillingStatusParams,
   HandleBrowserLoginCallbackParams,
   HealthStatus,
   HelpRequestEnvelope,
@@ -2062,43 +2063,62 @@ export const useAdminResolveHelpRequest = <
 };
 
 /**
- * @summary Get subscription status and annual price
+ * @summary Subscription status, prices, and whether this account may see a full report
  */
-export const getGetBillingStatusUrl = () => {
-  return `/api/billing/status`;
+export const getGetBillingStatusUrl = (params?: GetBillingStatusParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/billing/status?${stringifiedParams}`
+    : `/api/billing/status`;
 };
 
 export const getBillingStatus = async (
+  params?: GetBillingStatusParams,
   options?: RequestInit,
 ): Promise<BillingStatus> => {
-  return customFetch<BillingStatus>(getGetBillingStatusUrl(), {
+  return customFetch<BillingStatus>(getGetBillingStatusUrl(params), {
     ...options,
     method: "GET",
   });
 };
 
-export const getGetBillingStatusQueryKey = () => {
-  return [`/api/billing/status`] as const;
+export const getGetBillingStatusQueryKey = (
+  params?: GetBillingStatusParams,
+) => {
+  return [`/api/billing/status`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetBillingStatusQueryOptions = <
   TData = Awaited<ReturnType<typeof getBillingStatus>>,
   TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof getBillingStatus>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
+>(
+  params?: GetBillingStatusParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getBillingStatus>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetBillingStatusQueryKey();
+  const queryKey =
+    queryOptions?.queryKey ?? getGetBillingStatusQueryKey(params);
 
   const queryFn: QueryFunction<
     Awaited<ReturnType<typeof getBillingStatus>>
-  > = ({ signal }) => getBillingStatus({ signal, ...requestOptions });
+  > = ({ signal }) => getBillingStatus(params, { signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof getBillingStatus>>,
@@ -2113,21 +2133,24 @@ export type GetBillingStatusQueryResult = NonNullable<
 export type GetBillingStatusQueryError = ErrorType<unknown>;
 
 /**
- * @summary Get subscription status and annual price
+ * @summary Subscription status, prices, and whether this account may see a full report
  */
 
 export function useGetBillingStatus<
   TData = Awaited<ReturnType<typeof getBillingStatus>>,
   TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof getBillingStatus>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetBillingStatusQueryOptions(options);
+>(
+  params?: GetBillingStatusParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getBillingStatus>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetBillingStatusQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
@@ -2137,7 +2160,7 @@ export function useGetBillingStatus<
 }
 
 /**
- * @summary Create a Stripe Checkout session for the annual subscription
+ * @summary Create a Stripe Checkout session for a plan or a single report
  */
 export const getCreateBillingCheckoutUrl = () => {
   return `/api/billing/checkout`;
@@ -2201,7 +2224,7 @@ export type CreateBillingCheckoutMutationBody =
 export type CreateBillingCheckoutMutationError = ErrorType<ErrorEnvelope>;
 
 /**
- * @summary Create a Stripe Checkout session for the annual subscription
+ * @summary Create a Stripe Checkout session for a plan or a single report
  */
 export const useCreateBillingCheckout = <
   TError = ErrorType<ErrorEnvelope>,

@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ReportUnlockNote } from '@/components/billing/ReportUnlockNote';
 import { BrandingHeader } from '@/components/report/BrandingHeader';
 import { ShareReportButton } from '@/components/report/ShareReportButton';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -67,6 +68,7 @@ export default function ReportDetailScreen() {
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad + 24 }]} showsVerticalScrollIndicator={false}>
 
         <BrandingHeader branding={profile} />
+        <ReportUnlockNote reportId={report.id} />
         <ShareReportButton
           reportId={report.id}
           farmName={report.operationData.farmName}

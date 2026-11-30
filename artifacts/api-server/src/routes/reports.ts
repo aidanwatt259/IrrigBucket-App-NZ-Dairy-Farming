@@ -8,28 +8,18 @@ import {
 import { decideReportUpsert } from "../lib/reportUpsert.js";
 import { isAdmin } from "../lib/admin";
 import { mayLinkReportToFarm } from "../lib/farmUpsert.js";
-import { userHasPaidAccess } from "./billing";
+import { paidReportScope, userHasPaidAccess } from "./billing";
 import { getFarmRole, isUuid } from "./farms";
 
 const router: IRouter = Router();
 
-async function requirePaidAccess(req: Request, res: Response): Promise<boolean> {
-  if (await userHasPaidAccess(req)) return true;
-  if (!req.isAuthenticated()) {
-    res.status(401).json({ error: "Authentication required" });
-    return false;
-  }
-  res.status(402).json({ error: "Subscription required" });
-  return false;
-}
-
-// Offline-first save: upsert keyed on the client-supplied report id, with
+// Offline-first save. Saving is allowed without a subscription so a test can
+// sync and then be unlocked with a single-report purchase. Reading the full
+// report is what the paywall gates. Upsert is keyed on the client-supplied id, with
 // Last-Write-Wins conflict resolution and per-user ownership enforcement.
 // Always responds with the authoritative record (the winner), so the client
 // can adopt it directly during sync reconciliation.
 router.post("/reports", async (req, res) => {
-  if (!(await requirePaidAccess(req, res))) return;
-
   const parsed = SaveReportBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid request body" });
@@ -192,8 +182,7 @@ router.get("/reports", async (req, res) => {
     res.status(401).json({ error: "Authentication required" });
     return;
   }
-  if (!(await requirePaidAccess(req, res))) return;
-
+  const scope = await paidReportScope(req);
   const { data: reports, error } = await supabase
     .from("reports")
     .select("*")
@@ -209,7 +198,8 @@ router.get("/reports", async (req, res) => {
     return;
   }
 
-  res.json({ reports: (reports ?? []).map(toReportResponse) });
+  const visible = scope === "all" ? (reports ?? []) : (reports ?? []).filter((report) => scope.has(report.id));
+  res.json({ reports: visible.map(toReportResponse) });
 });
 
 router.get("/reports/:id", async (req, res) => {
@@ -232,7 +222,7 @@ router.get("/reports/:id", async (req, res) => {
     return;
   }
 
-  if (!(await userHasPaidAccess(req))) {
+  if (!(await userHasPaidAccess(req, String(id)))) {
     res.status(402).json({ error: "Subscription required" });
     return;
   }

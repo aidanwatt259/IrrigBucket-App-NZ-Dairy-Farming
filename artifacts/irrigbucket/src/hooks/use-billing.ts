@@ -1,29 +1,33 @@
 import { useCallback, useEffect, useState } from "react";
+import {
+  createBillingCheckout,
+  createBillingPortal,
+  getBillingStatus,
+  type BillingPlan,
+  type BillingStatus,
+} from "@workspace/api-client-react";
 import { useAuth } from "@workspace/replit-auth-web";
 
-export interface BillingPrice {
-  amountNzd: number;
-  currency: string;
-  interval: string;
-  display: string;
-}
-
-export interface BillingStatus {
-  configured: boolean;
-  authenticated: boolean;
-  hasAccess: boolean;
-  status: string | null;
-  currentPeriodEnd: string | null;
-  price: BillingPrice;
-}
+export type { BillingPlan, BillingStatus };
 
 const BILLING_CACHE_KEY = "irrigbucket-billing-status";
+
+/** A cached reply from before the paywall flag existed must not lock a beta tester out. */
+function normalize(data: BillingStatus): BillingStatus {
+  const paywallEnforced = data.paywallEnforced === true;
+  return {
+    ...data,
+    paywallEnforced,
+    hasAccess: paywallEnforced ? Boolean(data.hasAccess) : true,
+    plans: data.plans ?? [],
+  };
+}
 
 function readBillingCache(): BillingStatus | null {
   try {
     const raw = sessionStorage.getItem(BILLING_CACHE_KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as BillingStatus;
+    return normalize(JSON.parse(raw) as BillingStatus);
   } catch {
     return null;
   }
@@ -37,7 +41,7 @@ function writeBillingCache(data: BillingStatus) {
   }
 }
 
-export function useBilling() {
+export function useBilling(reportId?: string | null) {
   const { isAuthenticated, isLoading: authLoading, login, user } = useAuth();
   const [status, setStatus] = useState<BillingStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -47,9 +51,10 @@ export function useBilling() {
     setIsLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/billing/status", { credentials: "include" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as BillingStatus;
+      const data = normalize(await getBillingStatus(
+        reportId ? { reportId } : undefined,
+        { credentials: "include" },
+      ));
       writeBillingCache(data);
       setStatus(data);
     } catch {
@@ -58,24 +63,19 @@ export function useBilling() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [reportId]);
 
   useEffect(() => {
     if (authLoading) return;
     void refresh();
   }, [authLoading, isAuthenticated, refresh]);
 
-  const startCheckout = useCallback(async (returnTo = "/results") => {
-    const res = await fetch("/api/billing/checkout", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ returnTo }),
-    });
-    const data = (await res.json()) as { url?: string; error?: string };
-    if (!res.ok || !data.url) {
-      throw new Error(data.error || "Could not start checkout");
-    }
+  const startCheckout = useCallback(async (plan: string, returnTo = "/results", purchaseReportId?: string | null) => {
+    const data = await createBillingCheckout(
+      { plan: plan as BillingPlan["id"], returnTo, reportId: purchaseReportId || undefined },
+      { credentials: "include" },
+    );
+    if (!data.url) throw new Error("Could not start checkout");
     window.location.href = data.url;
   }, []);
 
@@ -94,14 +94,8 @@ export function useBilling() {
   }, [refresh]);
 
   const openPortal = useCallback(async () => {
-    const res = await fetch("/api/billing/portal", {
-      method: "POST",
-      credentials: "include",
-    });
-    const data = (await res.json()) as { url?: string; error?: string };
-    if (!res.ok || !data.url) {
-      throw new Error(data.error || "Could not open billing portal");
-    }
+    const data = await createBillingPortal({ credentials: "include" });
+    if (!data.url) throw new Error("Could not open billing portal");
     window.location.href = data.url;
   }, []);
 
@@ -117,10 +111,9 @@ export function useBilling() {
     startCheckout,
     confirmCheckout,
     openPortal,
-    hasAccess: Boolean(status?.hasAccess),
-    // True when billing cannot be reached and we have no cached answer.
-    // Results/reports fail-open so a farmer can still read a test on this device.
+    hasAccess: status ? status.hasAccess : true,
+    paywallEnforced: status?.paywallEnforced === true,
     billingUnreachable: Boolean(error) && !status,
-    priceDisplay: status?.price.display ?? "NZ$149 / year",
+    plans: status?.plans ?? [],
   };
 }

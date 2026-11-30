@@ -5,7 +5,11 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { BillingCheckoutRequestPlan } from "./billingCheckoutRequestPlan";
 
 export interface BillingCheckoutRequest {
+  plan?: BillingCheckoutRequestPlan;
+  /** Required when plan is single_report. */
+  reportId?: string;
   returnTo?: string;
 }

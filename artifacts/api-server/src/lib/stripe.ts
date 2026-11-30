@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { db, usersTable } from "@workspace/db";
 import { eq, or } from "drizzle-orm";
+import { isPlanId } from "./billingPlans";
 
 const ACTIVE_STATUSES = new Set(["active", "trialing"]);
 
@@ -14,18 +15,6 @@ export function paywallEnforced(): boolean {
     isStripeConfigured() &&
     Boolean(process.env.STRIPE_WEBHOOK_SECRET)
   );
-}
-
-export function getAnnualPriceNzd(): number {
-  const nzd = Number(process.env.STRIPE_ANNUAL_PRICE_NZD ?? "149");
-  if (!Number.isFinite(nzd) || nzd <= 0) {
-    throw new Error("STRIPE_ANNUAL_PRICE_NZD must be a positive number");
-  }
-  return nzd;
-}
-
-export function getAnnualAmountCents(): number {
-  return Math.round(getAnnualPriceNzd() * 100);
 }
 
 export function isSubscriptionActive(status: string | null | undefined): boolean {
@@ -43,14 +32,6 @@ export function getStripe(): Stripe {
     stripeClient = new Stripe(key);
   }
   return stripeClient;
-}
-
-export function formatNzd(amountNzd: number): string {
-  return new Intl.NumberFormat("en-NZ", {
-    style: "currency",
-    currency: "NZD",
-    maximumFractionDigits: amountNzd % 1 === 0 ? 0 : 2,
-  }).format(amountNzd);
 }
 
 export function subscriptionPeriodEnd(
@@ -78,6 +59,7 @@ export async function upsertSubscriptionForUser(
       stripeCustomerId: customerId,
       stripeSubscriptionId: subscription.id,
       subscriptionStatus: subscription.status,
+      subscriptionPlan: isPlanId(subscription.metadata?.plan) ? subscription.metadata.plan : undefined,
       subscriptionCurrentPeriodEnd: subscriptionPeriodEnd(subscription),
       updatedAt: new Date(),
     })
