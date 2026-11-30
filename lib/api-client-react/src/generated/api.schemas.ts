@@ -303,6 +303,27 @@ export interface IrrigatorEnvelope {
   irrigator: IrrigatorRecord;
 }
 
+export interface ClaimFarmRequest {
+  /** The code from the consultant, with or without spaces or a hyphen. */
+  code: string;
+}
+
+export interface ClaimFarmResult {
+  farm: FarmRecord;
+  irrigators: IrrigatorRecord[];
+}
+
+export interface FarmClaimCodeRequest {
+  /** When true, replace the current code with a new one. */
+  rotate?: boolean;
+}
+
+export interface FarmClaimCode {
+  code: string;
+  /** Page where a farmer enters the code. */
+  url: string;
+}
+
 export interface FarmDirectoryEnvelope {
   farms: FarmRecord[];
   irrigators: IrrigatorRecord[];
@@ -490,6 +511,10 @@ export type HandleBrowserLoginCallbackParams = {
   code?: string;
   state?: string;
   iss?: string;
+};
+
+export type DeleteFarmClaimCode200 = {
+  ok: boolean;
 };
 
 export type GetBillingStatusParams = {

@@ -25,7 +25,12 @@ import type {
   BillingStatus,
   BusinessProfile,
   BusinessProfileEnvelope,
+  ClaimFarmRequest,
+  ClaimFarmResult,
+  DeleteFarmClaimCode200,
   ErrorEnvelope,
+  FarmClaimCode,
+  FarmClaimCodeRequest,
   FarmDirectoryEnvelope,
   FarmEnvelope,
   GetBillingStatusParams,
@@ -1150,6 +1155,263 @@ export const useSaveFarm = <
   TContext
 > => {
   return useMutation(getSaveFarmMutationOptions(options));
+};
+
+/**
+ * @summary Join a consultant-created farm with its claim code
+ */
+export const getClaimFarmUrl = () => {
+  return `/api/farms/claim`;
+};
+
+export const claimFarm = async (
+  claimFarmRequest: ClaimFarmRequest,
+  options?: RequestInit,
+): Promise<ClaimFarmResult> => {
+  return customFetch<ClaimFarmResult>(getClaimFarmUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(claimFarmRequest),
+  });
+};
+
+export const getClaimFarmMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof claimFarm>>,
+    TError,
+    { data: BodyType<ClaimFarmRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof claimFarm>>,
+  TError,
+  { data: BodyType<ClaimFarmRequest> },
+  TContext
+> => {
+  const mutationKey = ["claimFarm"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof claimFarm>>,
+    { data: BodyType<ClaimFarmRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return claimFarm(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ClaimFarmMutationResult = NonNullable<
+  Awaited<ReturnType<typeof claimFarm>>
+>;
+export type ClaimFarmMutationBody = BodyType<ClaimFarmRequest>;
+export type ClaimFarmMutationError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Join a consultant-created farm with its claim code
+ */
+export const useClaimFarm = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof claimFarm>>,
+    TError,
+    { data: BodyType<ClaimFarmRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof claimFarm>>,
+  TError,
+  { data: BodyType<ClaimFarmRequest> },
+  TContext
+> => {
+  return useMutation(getClaimFarmMutationOptions(options));
+};
+
+/**
+ * @summary Create or return the code a farmer uses to join this farm
+ */
+export const getCreateFarmClaimCodeUrl = (id: string) => {
+  return `/api/farms/${id}/claim-code`;
+};
+
+export const createFarmClaimCode = async (
+  id: string,
+  farmClaimCodeRequest?: FarmClaimCodeRequest,
+  options?: RequestInit,
+): Promise<FarmClaimCode> => {
+  return customFetch<FarmClaimCode>(getCreateFarmClaimCodeUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(farmClaimCodeRequest),
+  });
+};
+
+export const getCreateFarmClaimCodeMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createFarmClaimCode>>,
+    TError,
+    { id: string; data: BodyType<FarmClaimCodeRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createFarmClaimCode>>,
+  TError,
+  { id: string; data: BodyType<FarmClaimCodeRequest> },
+  TContext
+> => {
+  const mutationKey = ["createFarmClaimCode"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createFarmClaimCode>>,
+    { id: string; data: BodyType<FarmClaimCodeRequest> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return createFarmClaimCode(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateFarmClaimCodeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createFarmClaimCode>>
+>;
+export type CreateFarmClaimCodeMutationBody = BodyType<FarmClaimCodeRequest>;
+export type CreateFarmClaimCodeMutationError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Create or return the code a farmer uses to join this farm
+ */
+export const useCreateFarmClaimCode = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createFarmClaimCode>>,
+    TError,
+    { id: string; data: BodyType<FarmClaimCodeRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createFarmClaimCode>>,
+  TError,
+  { id: string; data: BodyType<FarmClaimCodeRequest> },
+  TContext
+> => {
+  return useMutation(getCreateFarmClaimCodeMutationOptions(options));
+};
+
+/**
+ * @summary Stop accepting the current claim code
+ */
+export const getDeleteFarmClaimCodeUrl = (id: string) => {
+  return `/api/farms/${id}/claim-code`;
+};
+
+export const deleteFarmClaimCode = async (
+  id: string,
+  options?: RequestInit,
+): Promise<DeleteFarmClaimCode200> => {
+  return customFetch<DeleteFarmClaimCode200>(getDeleteFarmClaimCodeUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteFarmClaimCodeMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteFarmClaimCode>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteFarmClaimCode>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteFarmClaimCode"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteFarmClaimCode>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteFarmClaimCode(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteFarmClaimCodeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteFarmClaimCode>>
+>;
+
+export type DeleteFarmClaimCodeMutationError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Stop accepting the current claim code
+ */
+export const useDeleteFarmClaimCode = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteFarmClaimCode>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteFarmClaimCode>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteFarmClaimCodeMutationOptions(options));
 };
 
 /**

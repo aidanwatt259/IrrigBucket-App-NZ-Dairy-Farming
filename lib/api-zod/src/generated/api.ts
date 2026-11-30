@@ -322,6 +322,101 @@ export const SaveFarmBody = zod.object({
 });
 
 /**
+ * @summary Join a consultant-created farm with its claim code
+ */
+export const ClaimFarmHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+export const ClaimFarmBody = zod.object({
+  code: zod
+    .string()
+    .describe(
+      "The code from the consultant, with or without spaces or a hyphen.",
+    ),
+});
+
+export const ClaimFarmResponse = zod.object({
+  farm: zod.object({
+    id: zod.string(),
+    name: zod.string(),
+    region: zod.string().nullish(),
+    contactName: zod.string().nullish(),
+    contactEmail: zod.string().nullish(),
+    contactPhone: zod.string().nullish(),
+    notes: zod.string().nullish(),
+    role: zod
+      .enum(["owner", "consultant", "farmer"])
+      .describe("The caller's role on this farm."),
+    createdAt: zod.string(),
+    updatedAt: zod.string().nullish(),
+    clientUpdatedAt: zod.string(),
+    deletedAt: zod.string().nullish(),
+  }),
+  irrigators: zod.array(
+    zod.object({
+      id: zod.string(),
+      farmId: zod.string(),
+      name: zod.string(),
+      type: zod.string(),
+      details: zod.record(zod.string(), zod.unknown()),
+      testIntervalMonths: zod.number(),
+      createdAt: zod.string(),
+      updatedAt: zod.string().nullish(),
+      clientUpdatedAt: zod.string(),
+      deletedAt: zod.string().nullish(),
+    }),
+  ),
+});
+
+/**
+ * @summary Create or return the code a farmer uses to join this farm
+ */
+export const CreateFarmClaimCodeParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const CreateFarmClaimCodeHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+export const CreateFarmClaimCodeBody = zod.object({
+  rotate: zod
+    .boolean()
+    .optional()
+    .describe("When true, replace the current code with a new one."),
+});
+
+export const CreateFarmClaimCodeResponse = zod.object({
+  code: zod.string(),
+  url: zod.string().describe("Page where a farmer enters the code."),
+});
+
+/**
+ * @summary Stop accepting the current claim code
+ */
+export const DeleteFarmClaimCodeParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const DeleteFarmClaimCodeHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+export const DeleteFarmClaimCodeResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
  * @summary Create or update a saved irrigator (Last-Write-Wins on clientUpdatedAt)
  */
 export const SaveIrrigatorHeader = zod.object({

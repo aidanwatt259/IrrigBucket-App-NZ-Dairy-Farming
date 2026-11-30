@@ -315,8 +315,17 @@ async function ensureReady(): Promise<void> {
  * applies connectivity to drain the outbox and pulls the account's
  * authoritative reports. Safe to call repeatedly.
  */
-export async function enableSync(): Promise<void> {
+let accountUserId: string | null = null;
+const ACCOUNT_USER_KEY = 'irrigbucket-sync-user-id';
+
+export async function enableSync(userId?: string | null): Promise<void> {
   await ensureReady();
+  if (userId) {
+    accountUserId = userId;
+    await AsyncStorage.setItem(ACCOUNT_USER_KEY, userId).catch(() => {});
+  } else if (!accountUserId) {
+    accountUserId = await AsyncStorage.getItem(ACCOUNT_USER_KEY).catch(() => null);
+  }
   // Rekey FIRST, while still gated offline (authed=false), so a rekey failure
   // can't leave the engine half-enabled and draining non-UUID ids. Only flip
   // authed once anonymous ids are server-valid UUIDs.
@@ -337,6 +346,8 @@ export async function enableSync(): Promise<void> {
 export async function disableSync(): Promise<void> {
   await ensureReady();
   authed = false;
+  accountUserId = null;
+  await AsyncStorage.removeItem(ACCOUNT_USER_KEY).catch(() => {});
   applyOnline();
 }
 
@@ -371,7 +382,15 @@ export async function saveReport(saved: SavedReport): Promise<void> {
 /** Tombstone + enqueue a delete (or purge if never synced) through the engine. */
 export async function deleteReport(id: string): Promise<void> {
   await ensureReady();
+  const existing = await adapter!.getReport(id);
+  // A report shared by a consultant stays on their account.
+  if (existing?.userId && accountUserId && existing.userId !== accountUserId) return;
   await engine!.enqueueDelete(id);
+}
+
+/** Pull reports, including ones a consultant shared after this account joined a farm. */
+export function requestReportPull(): Promise<void> {
+  return pullIfPossible().catch(() => {});
 }
 
 /** List the locally-stored reports, newest first, as domain SavedReports. */

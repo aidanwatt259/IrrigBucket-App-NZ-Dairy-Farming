@@ -192,6 +192,26 @@ export default function AccountScreen() {
                 )}
               </View>
 
+              {(accountTypeSaving ?? accountType) === 'farmer' && (
+                <TouchableOpacity
+                  onPress={() => router.push('/join')}
+                  activeOpacity={0.8}
+                  testID="open-join-farm"
+                  style={[styles.linkRow, { backgroundColor: colors.card, borderColor: colors.border }]}
+                >
+                  <View style={[styles.linkIcon, { backgroundColor: colors.primary + '18' }]}>
+                    <Feather name="key" size={16} color={colors.primary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.linkTitle, { color: colors.foreground }]}>Join a farm</Text>
+                    <Text style={[styles.linkSub, { color: colors.mutedForeground }]}>
+                      Enter the code from your consultant
+                    </Text>
+                  </View>
+                  <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
+                </TouchableOpacity>
+              )}
+
               {(accountTypeSaving ?? accountType) === 'consultant' && (
                 <TouchableOpacity
                   onPress={() => router.push('/business-profile')}

@@ -25,6 +25,7 @@ import Signup from "@/pages/Signup";
 import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
 import Subscribe from "@/pages/Subscribe";
+import JoinFarm from "@/pages/JoinFarm";
 
 const queryClient = new QueryClient();
 
@@ -59,6 +60,8 @@ function Router() {
         <Route path="/business-profile" component={BusinessProfile} />
         <Route path="/r/:token" component={SharedReport} />
         <Route path="/subscribe" component={Subscribe} />
+        <Route path="/join/:code" component={JoinFarm} />
+        <Route path="/join" component={JoinFarm} />
         <Route path="/admin" component={Admin} />
         <Route component={NotFound} />
       </Switch>

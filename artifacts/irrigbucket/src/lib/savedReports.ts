@@ -30,11 +30,14 @@ export async function getSavedReports(): Promise<SavedReport[]> {
     (await db.report_owners.toArray()).map((o) => [o.reportId, o.ownerId]),
   );
   const stored = await db.reports
-    .filter(
-      (r) =>
-        r.deletedAt === null &&
-        (owners.get(r.id) ?? r.userId ?? GUEST_ACCOUNT) === account,
-    )
+    .filter((r) => {
+      if (r.deletedAt !== null) return false;
+      const owner = owners.get(r.id) ?? r.userId ?? GUEST_ACCOUNT;
+      if (owner === account) return true;
+      // A farmer who joined a consultant's farm can read the reports that were shared.
+      const farmId = r.reportData.operationData?.farmId;
+      return Boolean(farmId && farmDirectory.getFarm(farmId)?.role === 'farmer');
+    })
     .toArray();
   // Newest-first by save time (ISO strings sort chronologically).
   stored.sort((a, b) => b.reportData.savedAt.localeCompare(a.reportData.savedAt));
@@ -80,12 +83,17 @@ export async function saveReport(
 export async function getReportById(id: string): Promise<SavedReport | null> {
   const stored = await db.reports.get(id);
   if (!stored || stored.deletedAt !== null) return null;
-  if ((await getReportOwnerId(id)) !== (await getCurrentAccount())) return null;
-  return stored.reportData;
+  const account = await getCurrentAccount();
+  if ((await getReportOwnerId(id)) === account) return stored.reportData;
+  const farmId = stored.reportData.operationData?.farmId;
+  if (farmId && farmDirectory.getFarm(farmId)?.role === 'farmer') return stored.reportData;
+  return null;
 }
 
 /** Tombstone a report locally and enqueue the delete for the server. */
 export async function deleteReport(id: string): Promise<void> {
+  // Shared consultant reports stay on the consultant's account.
+  if ((await getReportOwnerId(id)) !== (await getCurrentAccount())) return;
   await syncEngine.enqueueDelete(id);
 }
 

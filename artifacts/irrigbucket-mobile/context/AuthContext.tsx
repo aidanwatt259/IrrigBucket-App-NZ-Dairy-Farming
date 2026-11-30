@@ -114,7 +114,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setUser(toUserInfo(me.user));
           applyAccountType(me.user.accountType);
           setStatus('signedIn');
-          await enableSync();
+          await enableSync(me.user.id);
         } else {
           // Server confirmed the stored sid is invalid → sign out locally but
           // KEEP the user's reports on the device.
@@ -155,10 +155,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const trimmed = email.trim();
       let info: AuthUserInfo = { email: trimmed };
+      let userId: string | null = null;
       try {
         const me = await getCurrentAuthUser();
         if (me?.user) {
           info = toUserInfo(me.user, trimmed);
+          userId = me.user.id;
           applyAccountType(me.user.accountType);
         }
       } catch {
@@ -166,7 +168,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       setUser(info);
       setStatus('signedIn');
-      await enableSync();
+      await enableSync(userId);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Sign in failed.');
       throw e;

@@ -165,6 +165,10 @@ const PULL_MAX_BACKOFF_MS = 30_000;
 
 let pullInFlight = false;
 
+export function requestReportPull(): Promise<void> {
+  return pullWithRetry().catch(() => {});
+}
+
 async function pullWithRetry(): Promise<void> {
   if (pullInFlight) return;
   // Guests have no server copy to pull.

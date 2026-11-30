@@ -319,6 +319,130 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /farms/claim:
+    post:
+      tags: [Farms]
+      operationId: claimFarm
+      summary: Join a consultant-created farm with its claim code
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimFarmRequest'
+      responses:
+        '200':
+          description: The farm the caller belongs to, and its irrigators.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimFarmResult'
+        '400':
+          description: The code is invalid, or this account type cannot join a farm.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: No live farm uses that code.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          description: Claim codes are not set up yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /farms/{id}/claim-code:
+    post:
+      tags: [Farms]
+      operationId: createFarmClaimCode
+      summary: Create or return the code a farmer uses to join this farm
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FarmClaimCodeRequest'
+      responses:
+        '200':
+          description: The live claim code and the page a farmer opens.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FarmClaimCode'
+        '401':
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Only the farm's consultant can invite a farmer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Farm not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    delete:
+      tags: [Farms]
+      operationId: deleteFarmClaimCode
+      summary: Stop accepting the current claim code
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The code is no longer accepted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    type: boolean
+        '401':
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Only the farm's consultant can revoke the code.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /irrigators:
     post:
       tags: [Farms]
@@ -1109,6 +1233,38 @@ components:
       properties:
         irrigator:
           $ref: '#/components/schemas/IrrigatorRecord'
+    ClaimFarmRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          description: The code from the consultant, with or without spaces or a hyphen.
+    ClaimFarmResult:
+      type: object
+      required: [farm, irrigators]
+      properties:
+        farm:
+          $ref: '#/components/schemas/FarmRecord'
+        irrigators:
+          type: array
+          items:
+            $ref: '#/components/schemas/IrrigatorRecord'
+    FarmClaimCodeRequest:
+      type: object
+      properties:
+        rotate:
+          type: boolean
+          description: When true, replace the current code with a new one.
+    FarmClaimCode:
+      type: object
+      required: [code, url]
+      properties:
+        code:
+          type: string
+        url:
+          type: string
+          description: Page where a farmer enters the code.
     FarmDirectoryEnvelope:
       type: object
       required: [farms, irrigators]

@@ -198,7 +198,13 @@ router.get("/reports", async (req, res) => {
     return;
   }
 
-  const visible = scope === "all" ? (reports ?? []) : (reports ?? []).filter((report) => scope.has(report.id));
+  const shared = await sharedReportsForFarmer(req.user.id);
+  const byId = new Map<string, (typeof reports)[number]>();
+  for (const report of shared) byId.set(report.id, report);
+  for (const report of reports ?? []) byId.set(report.id, report);
+  const merged = [...byId.values()].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const sharedIds = new Set(shared.map((report) => report.id));
+  const visible = merged.filter((report) => scope === "all" || scope.has(report.id) || sharedIds.has(report.id));
   res.json({ reports: visible.map(toReportResponse) });
 });
 
@@ -217,12 +223,15 @@ router.get("/reports/:id", async (req, res) => {
     return;
   }
 
-  if (report.user_id && req.user?.id !== report.user_id && !isAdmin(req)) {
+  const sharedWithMember = await isSharedWithFarmMember(req, report);
+  if (report.user_id && req.user?.id !== report.user_id && !isAdmin(req) && !sharedWithMember) {
     res.status(404).json({ error: "Report not found" });
     return;
   }
 
-  if (!(await userHasPaidAccess(req, String(id)))) {
+  // A report the consultant shared stays readable by the farmer who joined
+  // that farm. Their own reports still follow the paywall.
+  if (!sharedWithMember && !(await userHasPaidAccess(req, String(id)))) {
     res.status(402).json({ error: "Subscription required" });
     return;
   }
@@ -337,6 +346,39 @@ async function resolveReportFarmLink(
     console.error("Report farm link lookup failed:", err);
     return {};
   }
+}
+
+/** Reports a farmer may read because they joined the farm and the consultant shared them. */
+async function sharedReportsForFarmer(userId: string) {
+  const { data: memberships, error } = await supabase
+    .from("farm_members")
+    .select("farm_id, role")
+    .eq("user_id", userId)
+    .eq("role", "farmer");
+  if (error || !memberships?.length) return [];
+  const farmIds = memberships.map((membership) => membership.farm_id);
+  const { data, error: reportError } = await supabase
+    .from("reports")
+    .select("*")
+    .in("farm_id", farmIds)
+    .eq("shared_with_farmer", true)
+    .is("deleted_at", null);
+  // Sharing or claims SQL may not be applied yet. The caller's own reports still load.
+  if (reportError) {
+    console.error("Shared farm reports skipped:", reportError);
+    return [];
+  }
+  return data ?? [];
+}
+
+async function isSharedWithFarmMember(
+  req: Request,
+  report: { user_id: string | null; farm_id?: string | null; shared_with_farmer?: boolean },
+): Promise<boolean> {
+  if (!req.user?.id || !report.shared_with_farmer || !report.farm_id) return false;
+  if (report.user_id === req.user.id) return false;
+  const role = await getFarmRole(report.farm_id, req.user.id);
+  return role === "farmer";
 }
 
 // Fetch the current stored row for a client id, used to echo back the

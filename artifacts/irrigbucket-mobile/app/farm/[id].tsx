@@ -18,6 +18,7 @@ import type { FarmInput } from '@workspace/sync';
 import { DEFAULT_TEST_INTERVAL_MONTHS, formatDate } from '@workspace/sync';
 
 import { FarmForm } from '@/components/farms/FarmForm';
+import { FarmInvite } from '@/components/farms/FarmInvite';
 import { IrrigatorCard, TYPE_NAMES, useIrrigatorRows, type IrrigatorRow } from '@/components/farms/MyIrrigators';
 import { AppButton } from '@/components/ui/AppButton';
 import { FormField } from '@/components/ui/FormField';
@@ -96,6 +97,9 @@ export default function FarmScreen() {
       </View>
     );
   }
+
+  const canEdit = farm.role !== 'farmer';
+  const canInvite = farm.role === 'owner' || farm.role === 'consultant';
 
   const handleSaveFarm = async (input: FarmInput) => {
     await farmDirectory.updateFarm(farm.id, input);
@@ -196,9 +200,11 @@ export default function FarmScreen() {
                       </View>
                     )}
                   </View>
-                  <TouchableOpacity onPress={() => setEditing(true)} style={[styles.iconBtn, { backgroundColor: colors.muted }]} activeOpacity={0.7} testID="edit-farm">
-                    <Feather name="edit-2" size={16} color={colors.foreground} />
-                  </TouchableOpacity>
+                  {canEdit && (
+                    <TouchableOpacity onPress={() => setEditing(true)} style={[styles.iconBtn, { backgroundColor: colors.muted }]} activeOpacity={0.7} testID="edit-farm">
+                      <Feather name="edit-2" size={16} color={colors.foreground} />
+                    </TouchableOpacity>
+                  )}
                 </View>
                 {!!farm.contactName && (
                   <View style={styles.detailRow}>
@@ -223,6 +229,8 @@ export default function FarmScreen() {
             )}
           </View>
 
+          {canInvite && <FarmInvite farmId={farm.id} />}
+
           {/* Start a test */}
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.cardTitle, { color: colors.foreground }]}>Start a new test here</Text>
@@ -239,7 +247,7 @@ export default function FarmScreen() {
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
               Irrigators{rows.length > 0 ? ` · ${rows.length}` : ''}
             </Text>
-            {!addingIrrigator && (
+            {canEdit && !addingIrrigator && (
               <TouchableOpacity onPress={() => setAddingIrrigator(true)} activeOpacity={0.7} testID="add-irrigator" style={styles.linkBtn}>
                 <Feather name="plus" size={14} color={colors.primary} />
                 <Text style={[styles.linkText, { color: colors.primary }]}>Add irrigator</Text>
@@ -320,9 +328,11 @@ export default function FarmScreen() {
             </>
           )}
 
-          <TouchableOpacity onPress={confirmDelete} activeOpacity={0.7} testID="delete-farm" style={styles.deleteLink}>
-            <Text style={[styles.deleteText, { color: colors.mutedForeground }]}>Remove this farm</Text>
-          </TouchableOpacity>
+          {canEdit && (
+            <TouchableOpacity onPress={confirmDelete} activeOpacity={0.7} testID="delete-farm" style={styles.deleteLink}>
+              <Text style={[styles.deleteText, { color: colors.mutedForeground }]}>Remove this farm</Text>
+            </TouchableOpacity>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </View>

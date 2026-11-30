@@ -289,13 +289,13 @@ router.post("/irrigators", async (req, res) => {
   }
 });
 
-async function fetchFarm(id: string): Promise<FarmRow | null> {
+export async function fetchFarm(id: string): Promise<FarmRow | null> {
   const { data, error } = await supabase.from("farms").select("*").eq("id", id).maybeSingle();
   if (error) throw error;
   return data;
 }
 
-function toFarmResponse(f: FarmRow, role: FarmRole) {
+export function toFarmResponse(f: FarmRow, role: FarmRole) {
   return {
     id: f.id,
     name: f.name,
@@ -312,7 +312,7 @@ function toFarmResponse(f: FarmRow, role: FarmRole) {
   };
 }
 
-function toIrrigatorResponse(i: IrrigatorRow) {
+export function toIrrigatorResponse(i: IrrigatorRow) {
   return {
     id: i.id,
     farmId: i.farm_id,

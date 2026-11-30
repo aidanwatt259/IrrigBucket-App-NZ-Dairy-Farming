@@ -4,6 +4,7 @@ import healthRouter from "./health";
 import authRouter from "./auth";
 import reportsRouter from "./reports";
 import farmsRouter from "./farms";
+import farmClaimsRouter from "./farmClaims";
 import helpRequestsRouter from "./helpRequests";
 import feedbackRouter from "./feedback";
 import adminRouter from "./admin";
@@ -33,6 +34,7 @@ router.use((_req, res, next) => {
 router.use(authRouter);
 router.use(reportsRouter);
 router.use(sharesRouter);
+router.use(farmClaimsRouter);
 router.use(farmsRouter);
 router.use(accountRouter);
 router.use(helpRequestsRouter);

@@ -83,10 +83,12 @@ export type Database = {
           updated_at: string;
           client_updated_at: string;
           deleted_at: string | null;
+          // Added by supabase-farm-claims.sql; optional until that SQL is applied.
+          claim_code?: string | null;
         };
         Insert: Omit<
           Database["public"]["Tables"]["farms"]["Row"],
-          "created_at" | "updated_at"
+          "created_at" | "updated_at" | "claim_code"
         > & {
           created_at?: string;
           updated_at?: string;

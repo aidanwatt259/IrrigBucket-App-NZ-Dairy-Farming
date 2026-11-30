@@ -26,6 +26,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { FarmForm } from '@/components/farms/FarmForm';
+import { FarmInvite } from '@/components/farms/FarmInvite';
 import { DU_CLASSES, IrrigatorCard } from '@/components/farms/IrrigatorCard';
 import { TYPE_NAMES, useIrrigatorRows, useSavedReports, useTestSummaries } from '@/components/farms/irrigatorRows';
 
@@ -114,6 +115,9 @@ export default function FarmDetail() {
     setLocation('/setup');
   };
 
+  const canEdit = farm.role !== 'farmer';
+  const canInvite = farm.role === 'owner' || farm.role === 'consultant';
+
   const contact = [
     farm.contactName && { Icon: User, text: farm.contactName },
     farm.contactPhone && { Icon: Phone, text: farm.contactPhone, href: `tel:${farm.contactPhone}` },
@@ -176,7 +180,7 @@ export default function FarmDetail() {
                   )}
                   {farm.notes && <p className="text-sm text-muted-foreground whitespace-pre-line">{farm.notes}</p>}
                 </div>
-                <div className="flex gap-2 shrink-0">
+                {canEdit && <div className="flex gap-2 shrink-0">
                   <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
                     <Pencil className="w-4 h-4 mr-1.5" />
                     Edit
@@ -203,10 +207,12 @@ export default function FarmDetail() {
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
-                </div>
+                </div>}
               </div>
             )}
           </Card>
+
+          {canInvite && <FarmInvite farmId={farm.id} />}
 
           {/* Start a test */}
           <section className="space-y-3" aria-labelledby="start-test">
@@ -238,7 +244,7 @@ export default function FarmDetail() {
               <h2 id="farm-irrigators" className="text-xl font-display font-bold">
                 Irrigators{rows.length > 0 && <span className="text-muted-foreground font-normal text-base"> · {rows.length}</span>}
               </h2>
-              {!addingIrrigator && (
+              {canEdit && !addingIrrigator && (
                 <Button variant="outline" size="sm" onClick={() => setAddingIrrigator(true)} data-testid="add-irrigator">
                   <Plus className="w-4 h-4 mr-1.5" />
                   Add irrigator
