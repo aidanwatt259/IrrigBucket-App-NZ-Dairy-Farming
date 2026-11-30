@@ -753,8 +753,17 @@ export const AdminResolveHelpRequestResponse = zod.object({
 });
 
 /**
- * @summary Get subscription status and annual price
+ * @summary Subscription status, prices, and whether this account may see a full report
  */
+export const GetBillingStatusQueryParams = zod.object({
+  reportId: zod.coerce
+    .string()
+    .optional()
+    .describe(
+      "When set, hasAccess is true if this one report has been purchased.",
+    ),
+});
+
 export const GetBillingStatusHeader = zod.object({
   Authorization: zod
     .string()
@@ -764,10 +773,35 @@ export const GetBillingStatusHeader = zod.object({
 
 export const GetBillingStatusResponse = zod.object({
   configured: zod.boolean(),
+  paywallEnforced: zod
+    .boolean()
+    .describe(
+      "False during beta. Full reports stay open and checkout is refused.",
+    ),
   authenticated: zod.boolean(),
   hasAccess: zod.boolean(),
+  accountType: zod.enum(["farmer", "consultant"]),
   status: zod.string().nullish(),
+  plan: zod.string().nullish(),
   currentPeriodEnd: zod.string().nullish(),
+  reportUnlocked: zod.boolean().nullish(),
+  plans: zod.array(
+    zod.object({
+      id: zod.enum([
+        "consultant_monthly",
+        "consultant_yearly",
+        "farmer_yearly",
+        "single_report",
+      ]),
+      name: zod.string(),
+      audience: zod.enum(["farmer", "consultant"]),
+      interval: zod.enum(["month", "year", "once"]),
+      mode: zod.enum(["subscription", "payment"]),
+      amountNzd: zod.number(),
+      currency: zod.string(),
+      display: zod.string(),
+    }),
+  ),
   price: zod.object({
     amountNzd: zod.number(),
     currency: zod.string(),
@@ -777,7 +811,7 @@ export const GetBillingStatusResponse = zod.object({
 });
 
 /**
- * @summary Create a Stripe Checkout session for the annual subscription
+ * @summary Create a Stripe Checkout session for a plan or a single report
  */
 export const CreateBillingCheckoutHeader = zod.object({
   Authorization: zod
@@ -787,6 +821,18 @@ export const CreateBillingCheckoutHeader = zod.object({
 });
 
 export const CreateBillingCheckoutBody = zod.object({
+  plan: zod
+    .enum([
+      "consultant_monthly",
+      "consultant_yearly",
+      "farmer_yearly",
+      "single_report",
+    ])
+    .optional(),
+  reportId: zod
+    .string()
+    .optional()
+    .describe("Required when plan is single_report."),
   returnTo: zod.string().optional(),
 });
 

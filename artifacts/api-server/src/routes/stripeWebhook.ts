@@ -6,6 +6,7 @@ import {
   getStripe,
   upsertSubscriptionForUser,
 } from "../lib/stripe";
+import { recordReportPurchase } from "./billing";
 
 async function applySubscription(subscription: Stripe.Subscription) {
   const userId = await findUserIdForSubscription(subscription);
@@ -41,6 +42,13 @@ export async function handleStripeWebhook(req: Request, res: Response) {
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
+        if (session.mode === "payment") {
+          const intent = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
+          const userId = session.client_reference_id || session.metadata?.userId;
+          const reportId = session.metadata?.reportId;
+          if (userId && reportId && intent) await recordReportPurchase(userId, reportId, intent);
+          break;
+        }
         if (session.mode !== "subscription" || !session.subscription) break;
         const subscription = await getStripe().subscriptions.retrieve(
           typeof session.subscription === "string"

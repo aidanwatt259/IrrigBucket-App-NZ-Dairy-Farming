@@ -655,10 +655,16 @@ paths:
     get:
       tags: [Billing]
       operationId: getBillingStatus
-      summary: Get subscription status and annual price
+      summary: Subscription status, prices, and whether this account may see a full report
       parameters:
         - $ref: '#/components/parameters/AuthorizationSessionHeader'
         - $ref: '#/components/parameters/SessionCookie'
+        - name: reportId
+          in: query
+          required: false
+          description: When set, hasAccess is true if this one report has been purchased.
+          schema:
+            type: string
       responses:
         '200':
           description: Billing status.
@@ -670,7 +676,7 @@ paths:
     post:
       tags: [Billing]
       operationId: createBillingCheckout
-      summary: Create a Stripe Checkout session for the annual subscription
+      summary: Create a Stripe Checkout session for a plan or a single report
       parameters:
         - $ref: '#/components/parameters/AuthorizationSessionHeader'
         - $ref: '#/components/parameters/SessionCookie'
@@ -689,6 +695,12 @@ paths:
                 $ref: '#/components/schemas/BillingRedirect'
         '401':
           description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: The paywall is off, so checkout is closed.
           content:
             application/json:
               schema:
@@ -1195,20 +1207,58 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/HelpRequestRecord'
+    BillingPlan:
+      type: object
+      required: [id, name, audience, interval, mode, amountNzd, currency, display]
+      properties:
+        id:
+          type: string
+          enum: [consultant_monthly, consultant_yearly, farmer_yearly, single_report]
+        name:
+          type: string
+        audience:
+          type: string
+          enum: [farmer, consultant]
+        interval:
+          type: string
+          enum: [month, year, once]
+        mode:
+          type: string
+          enum: [subscription, payment]
+        amountNzd:
+          type: number
+        currency:
+          type: string
+        display:
+          type: string
     BillingStatus:
       type: object
-      required: [configured, authenticated, hasAccess, price]
+      required: [configured, paywallEnforced, authenticated, hasAccess, accountType, plans, price]
       properties:
         configured:
           type: boolean
+        paywallEnforced:
+          type: boolean
+          description: False during beta. Full reports stay open and checkout is refused.
         authenticated:
           type: boolean
         hasAccess:
           type: boolean
+        accountType:
+          type: string
+          enum: [farmer, consultant]
         status:
+          type: [string, 'null']
+        plan:
           type: [string, 'null']
         currentPeriodEnd:
           type: [string, 'null']
+        reportUnlocked:
+          type: [boolean, 'null']
+        plans:
+          type: array
+          items:
+            $ref: '#/components/schemas/BillingPlan'
         price:
           $ref: '#/components/schemas/BillingPrice'
     BillingPrice:
@@ -1226,6 +1276,12 @@ components:
     BillingCheckoutRequest:
       type: object
       properties:
+        plan:
+          type: string
+          enum: [consultant_monthly, consultant_yearly, farmer_yearly, single_report]
+        reportId:
+          type: string
+          description: Required when plan is single_report.
         returnTo:
           type: string
     BillingRedirect:

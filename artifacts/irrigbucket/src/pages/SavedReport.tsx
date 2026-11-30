@@ -143,8 +143,16 @@ export default function SavedReport() {
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
           <BillingPaywall
             returnTo={`/reports/${report.id}`}
-            title="Unlock saved reports"
-            description="Subscribe annually to open previous bucket test reports."
+            reportId={report.id}
+            preview={(
+              <div className="max-w-3xl mx-auto px-6 pt-6 text-center" data-testid="du-preview">
+                <p className="text-sm text-muted-foreground">Distribution uniformity</p>
+                <p className="text-5xl font-display font-extrabold">{(results.du * 100).toFixed(1)}%</p>
+                <p className="mt-1 font-semibold">
+                  {results.duStatus === "good" ? "Pass" : results.duStatus === "fair" ? "Attention" : "Fail"}
+                </p>
+              </div>
+            )}
           >
             {!isConsultant && (
               <NextStepsCard

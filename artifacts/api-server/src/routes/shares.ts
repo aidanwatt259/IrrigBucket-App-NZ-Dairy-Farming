@@ -111,7 +111,7 @@ router.get("/reports/:id/share", async (req: Request, res: Response) => {
 router.post("/reports/:id/share", async (req: Request, res: Response) => {
   const report = await loadOwnReport(req, res);
   if (!report) return;
-  if (!(await userHasPaidAccess(req))) {
+  if (!(await userHasPaidAccess(req, report.id))) {
     res.status(402).json({ error: "A subscription is required to share reports", code: "PAYMENT_REQUIRED" });
     return;
   }

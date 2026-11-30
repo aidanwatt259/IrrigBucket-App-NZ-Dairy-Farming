@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ReportUnlockNote } from '@/components/billing/ReportUnlockNote';
 import { BrandingHeader } from '@/components/report/BrandingHeader';
 import { ShareReportButton } from '@/components/report/ShareReportButton';
 import { AppButton } from '@/components/ui/AppButton';
@@ -89,6 +90,7 @@ export default function ResultsScreen() {
       <ScrollView style={styles.scrollView} contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad + 24 }]} showsVerticalScrollIndicator={false}>
 
         <BrandingHeader branding={profile} />
+        {savedId ? <ReportUnlockNote reportId={savedId} /> : null}
         {savedId ? (
           <ShareReportButton
             reportId={savedId}

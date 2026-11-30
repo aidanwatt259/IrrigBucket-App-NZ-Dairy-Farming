@@ -5,15 +5,25 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { BillingPlan } from "./billingPlan";
 import type { BillingPrice } from "./billingPrice";
+import type { BillingStatusAccountType } from "./billingStatusAccountType";
 
 export interface BillingStatus {
   configured: boolean;
+  /** False during beta. Full reports stay open and checkout is refused. */
+  paywallEnforced: boolean;
   authenticated: boolean;
   hasAccess: boolean;
+  accountType: BillingStatusAccountType;
   /** @nullable */
   status?: string | null;
   /** @nullable */
+  plan?: string | null;
+  /** @nullable */
   currentPeriodEnd?: string | null;
+  /** @nullable */
+  reportUnlocked?: boolean | null;
+  plans: BillingPlan[];
   price: BillingPrice;
 }

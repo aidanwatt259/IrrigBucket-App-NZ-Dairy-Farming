@@ -374,6 +374,59 @@ export interface HelpRequestListEnvelope {
   helpRequests: HelpRequestRecord[];
 }
 
+export type BillingPlanId = (typeof BillingPlanId)[keyof typeof BillingPlanId];
+
+export const BillingPlanId = {
+  consultant_monthly: "consultant_monthly",
+  consultant_yearly: "consultant_yearly",
+  farmer_yearly: "farmer_yearly",
+  single_report: "single_report",
+} as const;
+
+export type BillingPlanAudience =
+  (typeof BillingPlanAudience)[keyof typeof BillingPlanAudience];
+
+export const BillingPlanAudience = {
+  farmer: "farmer",
+  consultant: "consultant",
+} as const;
+
+export type BillingPlanInterval =
+  (typeof BillingPlanInterval)[keyof typeof BillingPlanInterval];
+
+export const BillingPlanInterval = {
+  month: "month",
+  year: "year",
+  once: "once",
+} as const;
+
+export type BillingPlanMode =
+  (typeof BillingPlanMode)[keyof typeof BillingPlanMode];
+
+export const BillingPlanMode = {
+  subscription: "subscription",
+  payment: "payment",
+} as const;
+
+export interface BillingPlan {
+  id: BillingPlanId;
+  name: string;
+  audience: BillingPlanAudience;
+  interval: BillingPlanInterval;
+  mode: BillingPlanMode;
+  amountNzd: number;
+  currency: string;
+  display: string;
+}
+
+export type BillingStatusAccountType =
+  (typeof BillingStatusAccountType)[keyof typeof BillingStatusAccountType];
+
+export const BillingStatusAccountType = {
+  farmer: "farmer",
+  consultant: "consultant",
+} as const;
+
 export interface BillingPrice {
   amountNzd: number;
   currency: string;
@@ -383,16 +436,37 @@ export interface BillingPrice {
 
 export interface BillingStatus {
   configured: boolean;
+  /** False during beta. Full reports stay open and checkout is refused. */
+  paywallEnforced: boolean;
   authenticated: boolean;
   hasAccess: boolean;
+  accountType: BillingStatusAccountType;
   /** @nullable */
   status?: string | null;
   /** @nullable */
+  plan?: string | null;
+  /** @nullable */
   currentPeriodEnd?: string | null;
+  /** @nullable */
+  reportUnlocked?: boolean | null;
+  plans: BillingPlan[];
   price: BillingPrice;
 }
 
+export type BillingCheckoutRequestPlan =
+  (typeof BillingCheckoutRequestPlan)[keyof typeof BillingCheckoutRequestPlan];
+
+export const BillingCheckoutRequestPlan = {
+  consultant_monthly: "consultant_monthly",
+  consultant_yearly: "consultant_yearly",
+  farmer_yearly: "farmer_yearly",
+  single_report: "single_report",
+} as const;
+
 export interface BillingCheckoutRequest {
+  plan?: BillingCheckoutRequestPlan;
+  /** Required when plan is single_report. */
+  reportId?: string;
   returnTo?: string;
 }
 
@@ -416,4 +490,11 @@ export type HandleBrowserLoginCallbackParams = {
   code?: string;
   state?: string;
   iss?: string;
+};
+
+export type GetBillingStatusParams = {
+  /**
+   * When set, hasAccess is true if this one report has been purchased.
+   */
+  reportId?: string;
 };
